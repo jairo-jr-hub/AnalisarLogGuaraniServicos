@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Log - Guarani ERP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="top-header">
+        <svg viewBox="0 0 100 100">
+            <rect width="100" height="100" rx="20" fill="#1f5e8c" />
+            <path d="M30 30 h40 v40 h-40 z" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+            <line x1="40" y1="45" x2="60" y2="45" stroke="white" stroke-width="4" stroke-linecap="round"/>
+            <line x1="40" y1="55" x2="50" y2="55" stroke="white" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="70" cy="70" r="12" fill="#2a7f6e" stroke="#ffffff" stroke-width="3" />
+            <path d="M66 70 l3 3 l5 -5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="header-text">
+            <h1>Leitor de Log de Integração</h1>
+            <div class="sub">Guarani ERP & Sefaz (Análise de Ciclo de Vida e SLA)</div>
+        </div>
+    </header>
+
+    <div class="container">
+        <aside class="sidebar card-panel">
+            
+            <div class="upload-box" style="margin-bottom: 24px;">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 
+                    Arquivo de Log
+                </h3>
+                <p>Selecione o arquivo GuaraniServicos.log.txt</p>
+                <div class="file-input-wrapper">
+                    <input type="file" id="logFileInput" accept=".txt">
+                </div>
+            </div>
+
+            <h3 class="sidebar-title">Filtros de Pesquisa</h3>
+            
+            <div class="filter-group">
+                <label>Tipo de Documento</label>
+                <select id="filterTipoDoc">
+                    <option value="NFE" selected>Apenas NFe</option>
+                    <option value="CTE">Apenas CTe</option>
+                    <option value="TODOS">Todos os Documentos</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Chave de Acesso</label>
+                <input type="text" id="filterChave" class="mono-input" placeholder="Digite a chave (44 dígitos)">
+            </div>
+            
+            <div class="filter-group dual-input">
+                <div>
+                    <label>Data Início</label>
+                    <input type="date" id="filterDataInicio">
+                </div>
+                <div>
+                    <label>Hora</label>
+                    <input type="time" id="filterHoraInicio">
+                </div>
+            </div>
+            
+            <div class="filter-group dual-input">
+                <div>
+                    <label>Data Fim</label>
+                    <input type="date" id="filterDataFim">
+                </div>
+                <div>
+                    <label>Hora</label>
+                    <input type="time" id="filterHoraFim">
+                </div>
+            </div>
+            
+            <div class="filter-group dual-input">
+                <div>
+                    <label>NSU Mínimo</label>
+                    <input type="number" id="filterNsuMin" placeholder="Ex: 1026000">
+                </div>
+                <div>
+                    <label>NSU Máximo</label>
+                    <input type="number" id="filterNsuMax" placeholder="Ex: 1027000">
+                </div>
+            </div>
+            
+            <div class="action-bar-sidebar">
+                <button id="btnFiltrar" class="btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    Aplicar Filtros
+                </button>
+                <button id="btnLimpar" class="btn btn-danger">Limpar</button>
+            </div>
+
+            <div class="kpi-grid" style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border-color);">
+                <div class="kpi">
+                    <div class="kpi-label">Documentos</div>
+                    <div class="kpi-value" id="statDocs">0</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Linhas Lidas</div>
+                    <div class="kpi-value" id="statLinhas" style="color: var(--text-muted); font-size: 1.2rem;">0</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="tabs-header">
+                <button class="tab-btn active" data-target="view-lifecycle">Ciclo de Vida (Chaves)</button>
+                <button class="tab-btn" data-target="view-auditoria">Auditoria (Robô / NSU)</button>
+                <button class="tab-btn" data-target="view-sla">Performance (SLA)</button>
+                <button class="tab-btn" data-target="view-raw">Log Bruto</button>
+            </div>
+
+            <!-- ABA: CICLO DE VIDA -->
+            <div id="view-lifecycle" class="tab-content active">
+                <div id="documentList" class="document-grid">
+                    <p class="empty-state">Nenhum dado carregado. Importe o log no menu lateral.</p>
+                </div>
+            </div>
+
+            <!-- ABA: AUDITORIA -->
+            <div id="view-auditoria" class="tab-content">
+                <div class="card-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                        <div>
+                            <h3 style="margin-bottom: 4px; font-size: 1.05rem; color: var(--primary);">⚙️ Histórico de Ciclos de Serviço (Prova Real de Continuidade)</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+                                Verifica a integridade identificando o NSU Informado (Ponto de partida) e o MAX NSU Sefaz (Teto retornado).
+                            </p>
+                        </div>
+                        <div class="filter-toggle" style="background: var(--bg-body); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+                                <input type="checkbox" id="chkFilterDivergences" style="width: 16px; height: 16px; cursor: pointer;">
+                                Mostrar apenas divergências (Atrasos e Saltos)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="table-wrapper">
+                        <table id="cyclesTable">
+                            <thead>
+                                <tr>
+                                    <th>Início do Ciclo</th>
+                                    <th>Fim do Ciclo</th>
+                                    <th>Último NSU Informado</th>
+                                    <th>MAX NSU Sefaz</th>
+                                    <th style="text-align: center;">Qtd Lida</th>
+                                    <th style="text-align: center;">Status Sequência</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cyclesBody">
+                                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Aguardando dados...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA: PERFORMANCE (SLA) -->
+            <div id="view-sla" class="tab-content">
+                <div class="kpi-grid">
+                    <div class="kpi">
+                        <div class="kpi-label">Tempo Total (Resumo ➔ Completa)</div>
+                        <div class="kpi-value" id="slaTotal">-</div>
+                        <div class="kpi-sub" id="slaTotalCount">0 notas no cálculo</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-label">Resumo ➔ Ciência</div>
+                        <div class="kpi-value" style="color: #0ea5e9;" id="slaResCie">-</div>
+                        <div class="kpi-sub" id="slaResCieCount">0 notas no cálculo</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-label">Ciência ➔ Completa</div>
+                        <div class="kpi-value success" id="slaCieComp">-</div>
+                        <div class="kpi-sub" id="slaCieCompCount">0 notas no cálculo</div>
+                    </div>
+                </div>
+
+                <div class="card-panel mt-4">
+                    <h3 style="margin-bottom: 12px; font-size: 1.05rem; color: var(--primary);">📅 Performance Diária (Clique na linha para expandir)</h3>
+                    <div class="table-wrapper">
+                        <table id="slaDailyTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Data de Conclusão</th>
+                                    <th style="text-align: center;">Quantidade<br>de Notas</th>
+                                    <th style="text-align: center;">Média<br>Resumo ➔ Ciência</th>
+                                    <th style="text-align: center;">Média<br>Ciência ➔ Completa</th>
+                                    <th style="text-align: center;">Tempo Médio Total<br>(Resumo ➔ Completa)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="slaDailyBody">
+                                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Aguardando dados...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA: LOG BRUTO -->
+            <div id="view-raw" class="tab-content">
+                <div class="card-panel" style="padding: 0;">
+                    <div class="table-wrapper">
+                        <table id="rawLogTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 200px;">Data/Hora</th>
+                                    <th>Mensagem Registrada Original</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rawLogBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
